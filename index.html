@@ -152,7 +152,7 @@ img = node('image', {href: tileUrl});
       }
       img.setAttribute('x',ox+x*s); img.setAttribute('y',oy+y*s);
       img.setAttribute('width',s+.4); img.setAttribute('height',s+.4);
-      } 
+    }
   }
   for(const [key,img] of tileCache) if(!needed.has(key)){img.remove();tileCache.delete(key);}
 }
