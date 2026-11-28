@@ -152,6 +152,7 @@ img = node('image', {href: tileUrl});
       }
       img.setAttribute('x',ox+x*s); img.setAttribute('y',oy+y*s);
       img.setAttribute('width',s+.4); img.setAttribute('height',s+.4);
+      } 
   }
   for(const [key,img] of tileCache) if(!needed.has(key)){img.remove();tileCache.delete(key);}
 }
@@ -297,7 +298,7 @@ $('route').onchange=update;$('department').onchange=update;
 $('reset').onclick=()=>{$('route').value='';$('department').value='';update();};
 function updateBasemapCredit() {
   const credits = {
-    osm: '© OpenStreetMap contributors', © CARTO',
+    osm: '© OpenStreetMap contributors',
     satellite: 'Imágenes © Esri, Maxar, Earthstar Geographics y la comunidad GIS',
     argenmap: 'Argenmap © Instituto Geográfico Nacional y OpenStreetMap contributors'
   };
