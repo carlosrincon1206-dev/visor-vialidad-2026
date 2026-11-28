@@ -29,13 +29,28 @@ aside{display:grid;gap:10px}.card{padding:13px 15px}.card h2,.card h3{margin:0 0
 </div>
 <div class="layout">
 <section class="map-card" aria-label="Mapa de inventario">
-<div class="map-head"><strong id="map-title"></strong><span id="legend"></span></div>
+<div class="map-head">
+  <strong id="map-title"></strong>
+  <span id="legend"></span>
+  <label for="basemap">
+    Mapa base
+    <select id="basemap">
+      <option value="osm">OpenStreetMap</option>
+      <option value="argenmap">Argenmap (IGN)</option>
+      <option value="satellite">Satélite</option>
+    </select>
+  </label>
+</div>
+ 
 <div class="map-area">
 <svg id="map" role="group" aria-label="Mapa interactivo. Usá los controles para acercar o alejar."></svg>
 <div class="zoom"><button id="plus" aria-label="Acercar" title="Acercar">+</button><button id="minus" aria-label="Alejar" title="Alejar">−</button><button id="fit" aria-label="Centrar mapa" title="Centrar mapa">⌖</button></div>
 <div class="detail" id="detail" hidden></div>
 </div>
-<div class="map-foot"><span id="map-status"></span><span>Mapa base © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a></span></div>
+<div class="map-foot">
+  <span id="map-status"></span>
+  <span id="basemap-credit"></span>
+</div>
 </section>
 <aside id="summary" aria-live="polite"></aside>
 </div>
@@ -119,13 +134,24 @@ function drawTiles(w,h,ox,oy){
       needed.add(key);
       let img=tileCache.get(key);
       if(!img){
-        img=node('image',{href:'https://basemaps.cartocdn.com/dark_all/'+key+'.png'});
+const base = $('basemap').value;
+let tileUrl = 'https://basemaps.cartocdn.com/light_all/' + key + '.png';
+
+if (base === 'satellite') {
+  tileUrl = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/'
+    + z + '/' + y + '/' + x;
+} else if (base === 'argenmap') {
+  const tmsY = 2 ** z - 1 - y;
+  tileUrl = 'https://wms.ign.gob.ar/geoserver/gwc/service/tms/1.0.0/capabaseargenmap@EPSG%3A3857@png/'
+    + z + '/' + x + '/' + tmsY + '.png';
+}
+
+img = node('image', {href: tileUrl});
         tileCache.set(key,img);
         tiles.append(img);
       }
       img.setAttribute('x',ox+x*s); img.setAttribute('y',oy+y*s);
       img.setAttribute('width',s+.4); img.setAttribute('height',s+.4);
-    }
   }
   for(const [key,img] of tileCache) if(!needed.has(key)){img.remove();tileCache.delete(key);}
 }
@@ -269,6 +295,24 @@ for(const [key,cfg] of Object.entries(configs)){
 }
 $('route').onchange=update;$('department').onchange=update;
 $('reset').onclick=()=>{$('route').value='';$('department').value='';update();};
+function updateBasemapCredit() {
+  const credits = {
+    osm: 'Mapa base © OpenStreetMap contributors, © CARTO',
+    satellite: 'Imágenes © Esri, Maxar, Earthstar Geographics y la comunidad GIS',
+    argenmap: 'Argenmap © Instituto Geográfico Nacional y OpenStreetMap contributors'
+  };
+
+  $('basemap-credit').textContent = credits[$('basemap').value];
+}
+
+$('basemap').addEventListener('change', () => {
+  tiles.replaceChildren();
+  tileCache.clear();
+  updateBasemapCredit();
+  drawMap();
+});
+
+updateBasemapCredit();
 choose('routes');
 </script>
 </body>
