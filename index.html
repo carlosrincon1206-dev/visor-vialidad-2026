@@ -172,6 +172,12 @@ img = node('image', {href: tileUrl});
   for(const [key,img] of tileCache) if(!needed.has(key)){img.remove();tileCache.delete(key);}
 }
   const categoryStyles = {
+      works: {
+    'CRUCE CAMINO': ['Cruce camino', '#252525'],
+    'CRUCE CANAL': ['Cruce canal', '#729fe7'],
+    PUENTE: ['Puente', '#1d6964'],
+    '': ['Sin dato', '#8bc642']
+  },
   lights: {
     FALTA: ['FALTA', '#e21b1b'],
     LED: ['LED', '#00dce6'],
@@ -192,7 +198,9 @@ img = node('image', {href: tileUrl});
 
 function categoryStyle(layer, feature) {
   const p = feature.properties;
-  const value = layer === 'lights' ? p.Tecnologia : (p.Tipo_2 || p.Tipo);
+    const value = layer === 'lights' ? p.Tecnologia
+    : layer === 'signs' ? (p.Tipo_2 || p.Tipo)
+    : p.Tipo;
   const key = String(value ?? '')
     .trim()
     .toUpperCase()
@@ -365,8 +373,13 @@ function showLegend(){
     const colors=categoryStyles[layer]?categoriesFor(layer,features):layer==='routes'?
       {'RN 7':'#b47c00','Variante Palmira (discontinua)':'#605127'}:
       layer==='sides'?{}:{[configs[layer].label]:configs[layer].color};
-    const entries=Object.entries(colors).map(([label,color])=>
-      '<span class="legend-entry">'+swatch(color, layer === 'signs')+escapeHtml(label)+'</span>');
+    const entries = Object.entries(colors).map(([label, color]) => {
+      const symbol = layer === 'works'
+        ? '<span class="key" aria-hidden="true" style="background:' + color + '"></span>'
+        : swatch(color, layer === 'signs');
+
+      return '<span class="legend-entry">' + symbol + escapeHtml(label) + '</span>';
+    });
     return '<div class="legend-row"><strong>'+configs[layer].label+'</strong>'+
       (features.length?entries.join(''):'<span>Sin elementos visibles</span>')+'</div>';
   }
@@ -401,7 +414,7 @@ function update(){
     summary+='<p class="notes">El filtro de ruta usa el campo Ruta/calle. El archivo identifica todos los registros como RN 7 y conserva las observaciones de accesos en la ficha.</p>';
   }
   if(active==='signs')summary+=conditionChart('Estado de conservación','Estado de Cons')+categoryChart('Tipo de señal','signs');
-  if(active==='works')summary+=chart('Tipo de obra',grouped('Tipo'))+chart('Materialidad',grouped('Materialidad'));
+  if(active==='works')summary+=categoryChart('Tipo de obra','works')+chart('Materialidad',grouped('Materialidad'));
   if(active==='sides')summary+='<section class="card"><p class="notes">Capa pendiente de incorporación.</p></section>';
   if(active==='signs'||active==='works'||active==='routes')summary+='<p class="notes">El filtro de departamento está disponible en Alumbrado público, que incluye ese atributo.</p>';
   $('summary').innerHTML=summary;
