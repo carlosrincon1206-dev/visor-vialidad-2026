@@ -135,7 +135,7 @@ function drawTiles(w,h,ox,oy){
       let img=tileCache.get(key);
       if(!img){
 const base = $('basemap').value;
-let tileUrl = 'https://basemaps.cartocdn.com/light_all/' + key + '.png';
+let tileUrl = 'https://tile.openstreetmap.org/' + key + '.png';
 
 if (base === 'satellite') {
   tileUrl = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/'
@@ -297,7 +297,7 @@ $('route').onchange=update;$('department').onchange=update;
 $('reset').onclick=()=>{$('route').value='';$('department').value='';update();};
 function updateBasemapCredit() {
   const credits = {
-    osm: 'Mapa base © OpenStreetMap contributors, © CARTO',
+    osm: '© OpenStreetMap contributors', © CARTO',
     satellite: 'Imágenes © Esri, Maxar, Earthstar Geographics y la comunidad GIS',
     argenmap: 'Argenmap © Instituto Geográfico Nacional y OpenStreetMap contributors'
   };
