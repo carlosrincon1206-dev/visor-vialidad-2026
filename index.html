@@ -156,6 +156,36 @@ img = node('image', {href: tileUrl});
   }
   for(const [key,img] of tileCache) if(!needed.has(key)){img.remove();tileCache.delete(key);}
 }
+  const categoryStyles = {
+  lights: {
+    FALTA: ['FALTA', '#e21b1b'],
+    LED: ['LED', '#00dce6'],
+    SAP: ['SAP', '#f3dd35'],
+    '': ['Sin dato', '#39d919']
+  },
+  signs: {
+    'DE PROHIBICION': ['De prohibición', '#e21b1b'],
+    'INFORMACION DE DESTINO': ['Información de destino', '#25c81b'],
+    PREVENCION: ['Prevención', '#f3dd35'],
+    'REGLAMENTARIAS O PRESCRIPTIVAS': ['Reglamentarias o prescriptivas', '#ffffff'],
+    'RESTRICCION, INFORMACION GRAL Y DE RECOMENDACION':
+      ['Restricción, información general y de recomendación', '#079d8d'],
+    'SERVICIOS E INFORMACION TURISTICA':
+      ['Servicios e información turística', '#2114c6']
+  }
+};
+
+function categoryStyle(layer, feature) {
+  const p = feature.properties;
+  const value = layer === 'lights' ? p.Tecnologia : (p.Tipo_2 || p.Tipo);
+  const key = String(value ?? '')
+    .trim()
+    .toUpperCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+
+  return categoryStyles[layer][key] ?? [clean(value), '#70756e'];
+}
 function drawMap(){
   if(!view)return;
   const w=svg.clientWidth,h=svg.clientHeight;
@@ -164,11 +194,20 @@ function drawMap(){
   drawTiles(w,h,ox,oy);
   const items=document.createDocumentFragment();
   function add(f,i,reference=false){
-    const g=f.geometry, color=reference?'#686c63':active==='routes'&&f.route==='Variante Palmira'?'#605127':configs[active].color;
+        const g = f.geometry;
+    let color = configs[active].color;
+
+    if (reference) {
+      color = '#686c63';
+    } else if (active === 'routes' && f.route === 'Variante Palmira') {
+      color = '#605127';
+    } else if (categoryStyles[active]) {
+      color = categoryStyle(active, f)[1];
+    }
     let mark;
     if(g.type==='Point'){
       const [cx,cy]=screen(g.coordinates);
-      mark=node('circle',{cx,cy,r:active==='lights'?4:5,fill:color,stroke:'#fff','stroke-width':1});
+      mark=node('circle',{cx,cy,r:active==='lights'?4:5,fill:color,stroke:'#30342e','stroke-width':1});
     }else{
       const d=f.lines.map(line=>line.map((p,j)=>(j?'L':'M')+screen(p).join(',')).join('')).join('');
       if(!reference) items.append(node('path',{d,fill:'none',stroke:'#fff','stroke-width':active==='works'?9:6,'stroke-linecap':'round','pointer-events':'none'}));
@@ -201,7 +240,6 @@ function zoom(factor,px=svg.clientWidth/2,py=svg.clientHeight/2){
 }
 $('plus').onclick=()=>zoom(2);$('minus').onclick=()=>zoom(.5);$('fit').onclick=fit;
 svg.addEventListener('wheel',e=>{
-  if(!e.ctrlKey)return;
   e.preventDefault();
   const r=svg.getBoundingClientRect();zoom(e.deltaY<0?1.4:1/1.4,e.clientX-r.left,e.clientY-r.top);
 },{passive:false});
@@ -263,6 +301,18 @@ function update(){
   $('detail').hidden=true;
   $('map-title').textContent=configs[active].label+' · Mendoza';
   $('legend').innerHTML=active==='routes'?'<span class="key"></span> RN 7 · Variante Palmira (discontinua)':active==='sides'?'Eje vial de referencia':'Capa activa · Eje vial en gris';
+    if (categoryStyles[active]) {
+    const categories = new Map(
+      visible.map(f => categoryStyle(active, f))
+    );
+
+    $('legend').innerHTML = [...categories].map(([label, color]) =>
+      '<span style="display:inline-block;margin:2px 8px 2px 0">' +
+      '<span class="key" style="background:' + color +
+      ';border:1px solid #30342e;height:9px;width:9px;border-radius:50%"></span>' +
+      escapeHtml(label) + '</span>'
+    ).join('') || 'Sin registros para esta selección';
+  }
   $('map-status').textContent=active==='sides'?'Capa pendiente':num(visible.length)+' de '+num(source.length)+' geometrías';
   const length=visible.reduce((sum,f)=>sum+(f.km??0),0);
   const descriptions={routes:'Longitud geométrica acumulada',lights:'Registros de alumbrado',signs:'Señales inventariadas',works:'Geometrías de obras de arte',sides:'Inventario de laterales'};
