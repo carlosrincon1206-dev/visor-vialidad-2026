@@ -565,8 +565,37 @@ function choose(key){
   $('reset').disabled=!features.length;
   update();
 }
-for(const [key,cfg] of Object.entries(configs)){
-  const b=document.createElement('button');b.type='button';b.dataset.key=key;b.textContent=cfg.label;b.onclick=()=>choose(key);$('tabs').append(b);
+const layerIcons = {
+  routes: 'rutas.png',
+  lights: 'alumbrado.png',
+  signs: 'senales.png',
+  works: 'obras.png'
+};
+
+for (const [key, cfg] of Object.entries(configs)) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.dataset.key = key;
+  b.onclick = () => choose(key);
+
+  const icon = document.createElement('span');
+  icon.className = 'layer-icon';
+  icon.setAttribute('aria-hidden', 'true');
+  icon.textContent = {routes: '╱╲', lights: '✦', signs: '◆', works: '⌒', sides: '║'}[key];
+
+  if (layerIcons[key]) {
+    const img = document.createElement('img');
+    img.alt = '';
+    img.addEventListener('load', () => icon.replaceChildren(img), {once: true});
+    img.src = './iconos/' + layerIcons[key];
+  }
+
+  const label = document.createElement('span');
+  label.textContent = cfg.label;
+
+  b.append(icon, label);
+  $('tabs').append(b);
+}
 }
 $('overlay').onchange=()=>{
   $('detail').hidden=true;
