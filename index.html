@@ -149,6 +149,17 @@ header { background: #191919; border-top-color: #ffce35; }
     width: auto;
   }
 }
+header{padding-block:11px;border-top:3px solid #ffce35}
+header h1{margin-top:2px;font-size:clamp(1.3rem,2.4vw,1.85rem)}
+header .dpv-logo{max-height:46px;object-fit:contain}
+main > .filters{margin:0 0 10px;padding:6px 0;align-items:end}
+.filters label{gap:3px}
+.filters select,.filters button{padding-block:5px}
+.legend-panel{margin:0 12px 9px;border:1px solid var(--line);border-radius:6px;background:#fafaf6}
+.legend-panel > summary{padding:6px 10px;cursor:pointer;font-size:.83rem;font-weight:700}
+.legend-panel #legend{margin:0;padding:0 10px 8px;border:0;background:transparent}
+#active-overlay{margin:10px 0 0;padding:7px 8px;border-left:3px solid #ffce35;background:#383838;font-size:.82rem}
+.stat-scope{margin:0;padding:4px 0;font-size:.95rem;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -158,6 +169,7 @@ header { background: #191919; border-top-color: #ffce35; }
 <section class="layers-panel" aria-labelledby="layers-title">
   <h2 id="layers-title" class="layers-title">Capas</h2>
   <nav id="tabs" aria-labelledby="layers-title"></nav>
+  <p id="active-overlay" aria-live="polite" hidden></p>
 </section>
 <div class="filters">
 <label>Ruta<select id="route"></select></label>
@@ -168,7 +180,7 @@ header { background: #191919; border-top-color: #ffce35; }
 <section class="map-card" aria-label="Mapa de inventario">
 <div class="map-head">
   <strong id="map-title"></strong>
-  <label for="overlay">Segunda capa
+  <label for="overlay">Superponer capa
     <select id="overlay"></select>
   </label>
   <label for="basemap">
@@ -181,7 +193,10 @@ header { background: #191919; border-top-color: #ffce35; }
   </label>
 </div>
  
-<div id="legend" aria-label="Leyenda del mapa"></div>
+<details class="legend-panel" open>
+  <summary>Leyenda del mapa</summary>
+  <div id="legend"></div>
+</details>
 <div class="map-area">
 <svg id="map" role="group" aria-label="Mapa interactivo. Usá los controles para acercar o alejar."></svg>
 <div class="zoom"><button id="plus" aria-label="Acercar" title="Acercar">+</button><button id="minus" aria-label="Alejar" title="Alejar">−</button><button id="fit" aria-label="Centrar mapa" title="Centrar mapa">⌖</button></div>
@@ -513,6 +528,9 @@ function showLegend(){
       (features.length?entries.join(''):'<span>Sin elementos visibles</span>')+'</div>';
   }
   const overlay=$('overlay').value;
+  const overlayLabel=$('active-overlay');
+  overlayLabel.hidden=!overlay;
+  overlayLabel.textContent=overlay?'Superpuesta: '+configs[overlay].label:'';
   $('legend').innerHTML=layerLegend(active,visible)+(overlay?layerLegend(overlay,overlayFeatures()):'')+
     (active!=='routes'&&overlay!=='routes'?'<div class="legend-row"><span class="legend-entry">'+swatch('#686c63')+'Eje vial de referencia</span></div>':'');
 }
@@ -532,11 +550,14 @@ function update(){
   showLegend();
   $('map-status').textContent=active==='sides'?'Capa pendiente':num(visible.length)+' de '+num(source.length)+' geometrías';
   const length=visible.reduce((sum,f)=>sum+(f.km??0),0);
-  const descriptions={routes:'Longitud geométrica acumulada',lights:'Registros de alumbrado',signs:'Señales inventariadas',works:'Geometrías de obras de arte',sides:'Inventario de laterales'};
-  let summary='<section class="card"><h2>'+descriptions[active]+'</h2><div class="metric">'+(active==='routes'?num(length,2)+' km':active==='sides'?'Pendiente':num(visible.length))+'</div></section>';
+  const descriptions={routes:'Longitud de trazas cargadas',lights:'Registros de alumbrado',signs:'Señales inventariadas',works:'Geometrías de obras de arte',sides:'Inventario de laterales'};
+  const scope=[configs[active].label,route,dep].filter(Boolean).join(' · ');
+  let summary='<h2 class="stat-scope">'+escapeHtml(scope)+'</h2>';
+  summary+='<section class="card"><h2>'+descriptions[active]+'</h2><div class="metric">' +(active==='routes'?num(length,2)+' km':active==='sides'?'Pendiente':num(visible.length))+'</div>'+
+    (active==='routes'?'<p class="notes">La suma incluye trazas superpuestas y calzadas paralelas.</p>':'')+'</section>';
   if(active==='routes'){
     summary+=chart('Longitud por ruta',grouped('route',clean,f=>f.km),' km',2);
-    summary+='<section class="card"><h3>Lectura de la capa vial</h3><p class="notes">La suma incluye trazas superpuestas y calzadas paralelas. La longitud de corredor requiere validar y consolidar el eje.</p><p class="notes">Materialidad y estado pendientes de confirmar con el catálogo de códigos. Geometrías originales, sin tramificación de 20 km.</p></section>';
+    summary+='<section class="card"><h3>Lectura de la capa vial</h3><p class="notes">La longitud del corredor requiere validar y consolidar el eje.</p><p class="notes">Materialidad y estado pendientes de confirmar con el catálogo de códigos. Geometrías originales, sin tramificación de 20 km.</p></section>';
   }
   if(active==='lights'){
     summary+=categoryChart('Tecnología','lights')+chart('Tipo de soporte',grouped('Soporte'))+conditionChart('Estado del artefacto','Est del Artefacto');
