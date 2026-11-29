@@ -549,6 +549,26 @@ function conditionChart(name){
   const digits=isRoute?2:0;
   const unit=isRoute?' km':'';
   const counts=grouped(conditionFields[active],title,isRoute?f=>f.km:()=>1);
+    if (active === 'lights') {
+    const preferredOrder = ['Bueno', 'Dañado', 'Falta'];
+    const labels = [...new Set([...preferredOrder, ...Object.keys(counts)])];
+
+    const rows = labels.map(label => {
+      const count = counts[label] ?? 0;
+      const color = routeConditionColors[label] ?? routeConditionColors['Sin dato'];
+      const row = '<span class="bar-label"><span class="legend-entry">' +
+        swatch(color) + escapeHtml(label) + '</span><strong>' +
+        num(count) + '</strong></span>';
+
+      return count > 0
+        ? choice('condition', label, row)
+        : '<div class="stat-choice">' + row + '</div>';
+    }).join('');
+
+    return '<section class="card"><h3>' + escapeHtml(name) + '</h3>' +
+      '<p class="notes">Seleccioná un estado para destacarlo en el mapa.</p>' +
+      rows + '</section>';
+  }
   const labels=[...new Set([...Object.keys(conditionColors),...Object.keys(counts)])];
   const total=Object.values(counts).reduce((sum,n)=>sum+n,0);
   let offset=0, arcs='', rows='';
