@@ -376,6 +376,7 @@ function drawMap(){
     const theme = layer===active ? mapTheme : '';
     const category = theme ? thematicCategory(f,layer,theme) : '';
     const dimmed = theme && highlightedCategory && category!==highlightedCategory;
+    if (layer === 'lights' && dimmed) return;
     if (reference) {
       color = '#686c63';
     } else if (theme || layer === 'routes') {
@@ -699,7 +700,7 @@ for (const [key, cfg] of Object.entries(configs)) {
     const img = document.createElement('img');
     img.alt = '';
     img.addEventListener('load', () => icon.replaceChildren(img), {once: true});
-    img.src = './iconos/' + layerIcons[key];
+    img.src = './Iconos/' + layerIcons[key];
   }
 
   const label = document.createElement('span');
