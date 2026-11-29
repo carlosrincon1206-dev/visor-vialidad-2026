@@ -52,6 +52,103 @@ header { background: #191919; border-top-color: #ffce35; }
   background: #fff;
   border-radius: 6px;
 }
+  .layers-panel {
+  padding: 12px;
+  background: #252525;
+  border-radius: 8px;
+  color: #fff;
+}
+
+.layers-panel .layers-title {
+  margin: 0 0 10px;
+  padding-left: 9px;
+  border-left: 3px solid #ffce35;
+  font-size: 1rem;
+}
+
+.layers-panel #tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 0;
+  padding: 0;
+}
+
+.layers-panel #tabs button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 8px;
+  text-align: left;
+  background: #383838;
+  color: #fff;
+  border-color: #505050;
+}
+
+.layers-panel #tabs button:hover {
+  background: #494949;
+}
+
+.layers-panel #tabs button[aria-pressed="true"] {
+  background: #ffce35;
+  color: #181818;
+  border-color: #ffce35;
+  box-shadow: none;
+}
+
+.layer-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 28px;
+  height: 28px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #f2f2f0;
+  color: #252525;
+}
+
+.layer-icon img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+@media (min-width: 1050px) {
+  main {
+    display: grid;
+    grid-template-columns: 184px minmax(0, 1fr);
+    gap: 0 14px;
+    align-items: start;
+  }
+
+  main > .filters {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  main > .layers-panel {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  main > .layout {
+    grid-column: 2;
+    grid-row: 2;
+  }
+}
+
+@media (max-width: 1049px) {
+  .layers-panel #tabs {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .layers-panel #tabs button {
+    width: auto;
+  }
+}
 </style>
 </head>
 <body>
