@@ -198,20 +198,32 @@ main > .filters{margin:0 0 10px;padding:6px 0;align-items:end}
 .coord-search button{padding:4px 8px}
 .coord-search output{font-size:.76rem}
 .coord-search output:not(:empty){flex-basis:100%}
+header{position:sticky;top:0;z-index:20}
+.layer-menu > summary{cursor:pointer;font-weight:700}
+.layer-menu:not([open]) > summary{margin-bottom:0}
+.layer-menu #tabs{margin-left:8px}
+.legend-panel .legend-group > summary{cursor:pointer;font-weight:700;font-size:.8rem}
+.legend-panel .legend-group + .legend-group{margin-top:6px;padding-top:5px;border-top:1px solid #ddded8}
+.legend-panel .legend-group .legend-row{margin:4px 0 0 9px;padding-left:6px;border-left:1px solid #d4d5ce}
+@media(max-width:1049px){
+  .legend-panel .legend-group + .legend-group{margin-top:0;padding-top:0;border-top:0}
+}
 </style>
 </head>
 <body>
 <header><div><p>Provincia de Mendoza · Piloto RN 7</p><h1>Inventario vial georreferenciado</h1></div><img class="dpv-logo" src="./logo-dpv.png"
      alt="Dirección Provincial de Vialidad de Mendoza"></header>
 <main>
-<section class="layers-panel" aria-labelledby="layers-title">
-  <h2 id="layers-title" class="layers-title">Capas</h2>
-  <nav id="tabs" aria-labelledby="layers-title"></nav>
-  <p id="active-overlay" aria-live="polite" hidden></p>
-<details class="legend-panel" open>
-  <summary>Leyenda del mapa</summary>
-  <div id="legend"></div>
-</details>
+<section class="layers-panel" aria-label="Capas y leyenda">
+  <details class="layer-menu" open>
+    <summary id="layers-title" class="layers-title">Capas</summary>
+    <nav id="tabs" aria-labelledby="layers-title"></nav>
+    <p id="active-overlay" aria-live="polite" hidden></p>
+  </details>
+  <details class="legend-panel" open>
+    <summary>Leyenda del mapa</summary>
+    <div id="legend"></div>
+  </details>
 </section>
 <div class="filters">
 <label>Ruta<select id="route"></select></label>
@@ -701,6 +713,8 @@ function conditionChart(name){
     '<text x="80" y="85" font-size="17">'+num(total,digits)+unit+'</text></svg><div>'+rows+'</div></div></section>';
 }
 function showLegend(){
+  const legend=$('legend');
+  const closedGroups=new Set(Array.from(legend.querySelectorAll('.legend-group:not([open])'),group=>group.dataset.layer));
   function layerLegend(layer,features){
     const theme=layer===active?mapTheme:'';
     const colors=theme==='surface'?surfaceColors:theme==='condition'?Object.fromEntries(features.map(f=>{
@@ -716,15 +730,16 @@ function showLegend(){
 
       return '<span class="legend-entry">' + symbol + escapeHtml(label) + '</span>';
     });
-    return '<div class="legend-row"><strong>'+configs[layer].label+'</strong>'+
+    return '<details class="legend-group" data-layer="'+layer+'"'+(closedGroups.has(layer)?'':' open')+
+      '><summary>'+configs[layer].label+'</summary><div class="legend-row">'+
       (features.length?entries.join(''):'<span>Sin elementos visibles</span>')+
-      (layer==='routes'&&features.some(f=>f.route==='Variante Palmira')?'<span>Variante Palmira: línea discontinua</span>':'')+'</div>';
+      (layer==='routes'&&features.some(f=>f.route==='Variante Palmira')?'<span>Variante Palmira: línea discontinua</span>':'')+'</div></details>';
   }
   const overlays=overlayLayers();
   const overlayLabel=$('active-overlay');
   overlayLabel.hidden=!overlays.length;
   overlayLabel.textContent=overlays.length?'Superpuestas: '+overlays.map(layer=>configs[layer].label).join(', '):'';
-  $('legend').innerHTML=layerLegend(active,visible)+overlays.map(layer=>layerLegend(layer,overlayFeatures(layer))).join('')+
+  legend.innerHTML=layerLegend(active,visible)+overlays.map(layer=>layerLegend(layer,overlayFeatures(layer))).join('')+
     (active!=='routes'&&!overlays.includes('routes')?'<div class="legend-row"><span class="legend-entry">'+swatch('#686c63')+'Eje vial de referencia</span></div>':'');
 }
 function grouped(key, transform=title,weight=()=>1,features=visible){
